@@ -9,7 +9,7 @@ import cognee
 from cognee import visualize_graph
 from schema import EngipediaGraph
 
-N_ARTICLES = 5
+N_ARTICLES = 2
 DATASET = "engipedia5_test"
 
 # Minimal test: send the first 5 Engipedia articles to Cognee, build the graph, save an HTML visualization.
@@ -23,7 +23,10 @@ async def main():
     await cognee.prune.prune_system(metadata=True)
 
     for e in ents:
-        await cognee.add(f"{e['_term']}\n\n{e['_text']}", dataset_name=DATASET)
+        await cognee.add(  # type: ignore[misc]
+            f"{e['_term']}\n\n{e['_text']}",
+            dataset_name=DATASET,
+        )
 
     await cognee.cognify(
         graph_model=EngipediaGraph, # type: ignore[arg-type]
