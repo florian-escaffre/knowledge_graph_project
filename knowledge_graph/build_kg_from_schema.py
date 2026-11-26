@@ -10,6 +10,7 @@ from cognee import visualize_graph
 from schema import EngipediaGraph
 
 N_ARTICLES = 5
+DATASET = "engipedia5_test"
 
 # Minimal test: send the first 5 Engipedia articles to Cognee, build the graph, save an HTML visualization.
 data = json.load(open("data/engipedia_fr_store.json", encoding="utf-8"))
@@ -22,13 +23,14 @@ async def main():
     await cognee.prune.prune_system(metadata=True)
 
     for e in ents:
-        await cognee.add(f"{e['_term']}\n\n{e['_text']}")
+        await cognee.add(f"{e['_term']}\n\n{e['_text']}", dataset_name=DATASET)
 
     await cognee.cognify(
-        graph_model=EngipediaGraph,  # type: ignore[arg-type]
+        graph_model=EngipediaGraph, # type: ignore[arg-type]
+        datasets=[DATASET],
         summary_method="from_extraction",
-    )
-    await visualize_graph("data/kg/graph_test_schema.html")
+    )   
+    await visualize_graph("data/kg/graph_test_schema3.html", dataset=DATASET)
 
     # Check: node types present
     try:

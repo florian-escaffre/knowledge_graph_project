@@ -4,3 +4,5 @@ data/
 Renault Group - 2026-2027.pdf
 __pycache__/
 *.pyc
+.cognee_system
+.data_storage
