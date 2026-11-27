@@ -19,13 +19,18 @@ The dataset is a collection of **Engipedia** articles (Renault's internal wiki),
 ```
 .
 ├── data/                       # Dataset (not versioned), to be added locally
-    ├── engipedia.json              # Original dataset
+    ├── engipedia_fr_store.json     # Original dataset
     ├── exploration/                # Results of the EDA
-    └── knowledge_graph/            # Graphs made from the dataset
-├── data_processing_scripts/    # Exploratory analysis and data preparation (for now only exploratory data analysis to understand better the dataset)
-├── knowledge_graph/            # Scripts used to build a graph with cognee (for now, only contains a test of cognee usage)
+    └── kg/                         # HTML visualizations of the graphs built from the dataset
+├── data_processing_scripts/    # Exploratory data analysis (explore_data_v2.py)
+├── knowledge_graph/            # Graph schema and scripts building a graph with cognee
+    ├── schema.py                   # Pydantic graph model (node and relation types)
+    ├── build_kg_cognee.py          # Cognee test build
+    └── build_kg_from_schema.py     # Test build following schema.py (few articles)
+├── agent/
+    └── graph_rag_agent.py          # Asks questions to an existing graph (GraphRAG)
 ├── Reports/                    
-    └── Draft Report                # Draft of the report, with steps of work and reflexions
+    └── Draft_Report.md             # Draft of the report, with steps of work and reflexions
 ├── .env.example                # Configuration template
 ├── requirements.txt            # Python dependencies
 └── README.md
@@ -111,19 +116,28 @@ BAML_LLM_ENDPOINT="http://localhost:11434/v1"
 BAML_LLM_API_KEY="ollama"
 
 COGNEE_SKIP_CONNECTION_TEST=true
+
+CACHING=false
+LOG_LEVEL=ERROR
+BAML_LOG=off
 ```
 
 `LLM_API_KEY="ollama"` is a dummy value required by cognee: Ollama does not need a real key.
 
 ### 4. Data
 
-Place the JSON dataset file in `data/`.
+Place the JSON dataset file in `data/engipedia_fr_store.json`.
 
 ### 5. Run the scripts
 
-To understand better the data, and make a first use of cognee
+Run all commands from the root of the repository.
+
+To understand better the data, build a test graph with cognee, and query it:
 
 ```bash
-python data_processing_scripts/explore_data.py
-python knowledge_graph/test.py
+python data_processing_scripts/explore_data_v2.py
+python knowledge_graph/build_kg_from_schema.py   # test graph on a few articles
+python agent/graph_rag_agent.py                  # questions on the existing graph
 ```
+
+> **Warning:** `build_kg_from_schema.py` starts with `cognee.prune`, which **wipes all existing cognee data**. `graph_rag_agent.py` does not ingest anything: the graph must already exist, built with the same `.env`.

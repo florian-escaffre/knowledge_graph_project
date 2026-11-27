@@ -2,6 +2,7 @@ venv/
 .env
 data/
 Renault Group - 2026-2027.pdf
+Reports/Action_Plan.md
 __pycache__/
 *.pyc
 .cognee_system
