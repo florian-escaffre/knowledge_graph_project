@@ -30,7 +30,7 @@ Règles :
 
 Précisions :
 - "A fabrique B" : B est un produit matériel ou logiciel, jamais une société.
-- "A constitue_de B" : la société A est formée par la société B.
+- "A composee_de B" : la société A est formée par la société B.
 
 Une liste vide est une réponse correcte."""
 

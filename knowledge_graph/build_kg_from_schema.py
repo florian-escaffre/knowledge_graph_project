@@ -11,10 +11,26 @@ from schema_fr import GrapheEngipedia
 for k in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
     os.environ.pop(k, None)
 
-N_ARTICLES = 2
-DATASET = "engipedia2_test"
+N_ARTICLES = 10
+DATASET = "engipedia10_test"
 
-# Minimal test: send the first 5 Engipedia articles to Cognee, build the graph, save an HTML visualization.
+STRICT_PROMPT = """Extrais un graphe de connaissances à partir du texte fourni.
+
+Règles :
+- Utilise uniquement ce qui est écrit explicitement dans le texte, sans connaissance externe.
+- Copie les noms tels qu'ils apparaissent dans le texte.
+- Une même entité a un seul type.
+- La présence de deux entités dans le texte ne suffit pas à les relier.
+- Une mention "Voir aussi" n'est pas une relation.
+- Si aucune relation du schéma ne correspond exactement, n'en crée aucune.
+
+Précisions :
+- "A fabrique B" : B est un produit matériel ou logiciel, jamais une société.
+- "A composee_de B" : la société A est formée par la société B.
+
+Une liste vide est une réponse correcte."""
+
+# Minimal test: send the first 10 Engipedia articles to Cognee, build the graph, save an HTML visualization.
 data = json.load(open("data/engipedia_fr_store.json", encoding="utf-8"))
 ents = list(data["entities"].values())[:N_ARTICLES]
 
@@ -33,9 +49,10 @@ async def main():
     await cognee.cognify(
         graph_model=GrapheEngipedia, # type: ignore[arg-type]
         datasets=[DATASET],
+        custom_prompt=STRICT_PROMPT,
         summary_method="from_extraction",
     )   
-    await visualize_graph("data/kg/graph_test_schema_1.html", dataset=DATASET)
+    await visualize_graph("data/kg/graph_test_schema_2.html", dataset=DATASET)
 
     # Check: node types present
     try:
