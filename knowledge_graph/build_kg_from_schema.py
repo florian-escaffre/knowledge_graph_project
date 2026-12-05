@@ -1,16 +1,18 @@
-import asyncio, json, os
+import asyncio
+import json
+import os
 from collections import Counter
+import cognee
+from cognee import visualize_graph
+from schema import EngipediaGraph
+from schema_fr import GrapheEngipedia
 
 # Avoid importing s3fs (AWS variables injected by Onyxia)
 for k in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
     os.environ.pop(k, None)
 
-import cognee
-from cognee import visualize_graph
-from schema import EngipediaGraph
-
 N_ARTICLES = 2
-DATASET = "engipedia5_test"
+DATASET = "engipedia2_test"
 
 # Minimal test: send the first 5 Engipedia articles to Cognee, build the graph, save an HTML visualization.
 data = json.load(open("data/engipedia_fr_store.json", encoding="utf-8"))
@@ -29,11 +31,11 @@ async def main():
         )
 
     await cognee.cognify(
-        graph_model=EngipediaGraph, # type: ignore[arg-type]
+        graph_model=GrapheEngipedia, # type: ignore[arg-type]
         datasets=[DATASET],
         summary_method="from_extraction",
     )   
-    await visualize_graph("data/kg/graph_test_schema3.html", dataset=DATASET)
+    await visualize_graph("data/kg/graph_test_schema_1.html", dataset=DATASET)
 
     # Check: node types present
     try:
