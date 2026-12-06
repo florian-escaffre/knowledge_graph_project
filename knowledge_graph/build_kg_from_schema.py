@@ -4,15 +4,15 @@ import os
 from collections import Counter
 import cognee
 from cognee import visualize_graph
-from schema import EngipediaGraph
+#from schema import EngipediaGraph
 from schema_fr import GrapheEngipedia
 
 # Avoid importing s3fs (AWS variables injected by Onyxia)
 for k in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
     os.environ.pop(k, None)
 
-N_ARTICLES = 10
-DATASET = "engipedia10_test"
+N_ARTICLES = 2
+DATASET = "engipedia2_test"
 
 STRICT_PROMPT = """Extrais un graphe de connaissances à partir du texte fourni.
 
