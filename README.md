@@ -26,7 +26,8 @@ The dataset is a collection of **Engipedia** articles (Renault's internal wiki),
 ├── knowledge_graph/            # Graph schema and scripts building a graph with cognee
     ├── schema.py                   # Pydantic graph model (node and relation types)
     ├── build_kg_cognee.py          # Cognee test build
-    └── build_kg_from_schema.py     # Test build following schema.py (few articles)
+    ├── build_kg_from_schema.py     # Test build following schema.py (few articles)
+    └── compare_llms.py             # Compares Ollama LLMs on the extraction step (results in data/eval/llm_comparison/)
 ├── agent/
     └── graph_rag_agent.py          # Asks questions to an existing graph (GraphRAG)
 ├── Reports/                    

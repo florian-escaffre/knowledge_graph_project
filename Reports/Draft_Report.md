@@ -82,3 +82,24 @@ An alternative of Cognee for building the Knowledge graph can be Neo4j : so Why 
 **Structured-output failures and timeouts**. Without an explicit BAML configuration, the local LLM (Llama 3.1 8B via Ollama) often returned output that did not match the expected schema. Cognee logged warnings and retried the call, and the accumulated retries eventually ended in a timeout. Explicitly configuring BAML to use the local Ollama endpoint (BAML_LLM_PROVIDER, BAML_LLM_MODEL, BAML_LLM_ENDPOINT, BAML_LLM_API_KEY in .env) resolved this.
 
 **Missing node descriptions**. Once extraction completed, some graph nodes still had null descriptions. Cognee’s default summary mode appears to run a separate summarization step (a second LLM call), which likely dropped them : the graph ended up with 0 entities. Setting summary_method="from_extraction" reuses the description generated during graph extraction, in a single LLM call per document, and fixed the issue.
+
+### Choice of the LLM for extraction (`knowledge_graph/compare_llms.py`)
+
+**Ollama context window.** The extraction prompt built by Cognee/BAML from `schema_fr.py` is about 5,300 tokens. On a small GPU (4 GB), Ollama loads models with a 4,096-token context by default and silently truncates the prompt: the schema and instructions are dropped, the model "chats" about the text, and BAML parses this into an empty graph *without raising an error*. Every model then looks like it "works" but extracts nothing. Fix: set `OLLAMA_CONTEXT_LENGTH=16384` for the Ollama server (`sudo systemctl edit ollama` → `Environment="OLLAMA_CONTEXT_LENGTH=16384"`). Larger GPUs get a larger default context, which can hide the problem.
+
+**Comparison** (6 articles: Aidco, Iran Khodro, ITCU, PIMOF, CMF-B, TGA; strict prompt; 1 run each; 16k context; RTX 500 4 GB):
+
+| Model | Valid graphs | Mean time (s) | Nodes | Relations | Remarks |
+|---|---|---|---|---|---|
+| ministral-3:3b | 6/6 | 36 | 2.0 | 0.0 | Never extracts relations |
+| ministral-3:8b | 6/6 | 72 | 5.0 | 1.3 | Clean types, `composee_de` reversed |
+| gemma3:4b | 6/6 | 28 | 6.7 | 2.7 | Fastest, but same entity under several types, wrong relations (Iran Khodro *fabrique* Aidco) |
+| gemma3:12b | 6/6 | 56 | 5.0 | 1.5 | Only model with `Aidco composee_de Iran Khodro / SAIPA` in the right direction; still adds "Voir aussi" entities |
+| llama3.1:8b | 6/6 | 41 | 3.5 | 1.8 | `composee_de` reversed, odd types (ITCU as Organisation) |
+| qwen3:8b | 3/6 | 213 | 3.0 | 2.3 | Too slow (reasoning model): 2 timeouts, 1 empty, crash |
+
+**Observations:**
+- Node names are almost always copied from the text (85-100 %), so outright hallucination is rare; the errors are wrong **types**, duplicated entities and wrong **relation direction**.
+- 3 of 4 models with relations reverse `composee_de`: the source/target meaning of this edge should be made explicit in the schema/prompt.
+- Candidates: **gemma3:12b** (best quality, slower, does not fit in 4 GB VRAM) and **ministral-3:8b**. Small models (3b/4b) are not reliable enough. qwen3 is excluded.
+- Sample is small (6 articles, 1 run): to be confirmed by building a graph on the evaluation corpus and scoring the answers to `data/eval/eval_questions.json` (45 questions, 38 articles).
