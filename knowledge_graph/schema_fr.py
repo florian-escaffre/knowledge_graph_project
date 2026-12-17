@@ -35,9 +35,6 @@ class Organisation(DataPoint):
     composee_de: list[Edge["Organisation", "Organisation"]] = []
     metadata: dict = {"index_fields": ["name"], "identity_fields": ["name"]}
 
-
-# --- 3 new types -------------------------------------------------------------
-
 class Processus(DataPoint):
     name: str
     s_applique_a: list[Produit] | None = None
