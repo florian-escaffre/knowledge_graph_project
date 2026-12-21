@@ -32,7 +32,7 @@ class Organisation(DataPoint):
     fabrique: list[Produit] | None = None
     fournisseur_de: list[Edge["Organisation", "Organisation"]] = []
     partenaire_de: list[Edge["Organisation", "Organisation"]] = []
-    composee_de: list[Edge["Organisation", "Organisation"]] = []
+    fait_partie_de_organisation: list[Edge["Organisation", "Organisation"]] = []  # member -> group (was composee_de, reversed by most models)
     metadata: dict = {"index_fields": ["name"], "identity_fields": ["name"]}
 
 

@@ -32,8 +32,9 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "data" / "eval" / "llm_comparison"
 DATA = ROOT / "data" / "engipedia_fr_store.json"
 
+# Google and Mistral models (the providers used at Renault), llama3.1:8b as reference
 DEFAULT_MODELS = ["ministral-3:3b", "ministral-3:8b", "gemma3:4b", "gemma3:12b",
-                  "llama3.1:8b", "qwen3:8b"]
+                  "gemma4:e4b", "gemma4:12b", "llama3.1:8b"]
 # Short and long articles, from the 4 clusters of the evaluation dataset
 ARTICLES = ["Aidco", "Iran Khodro", "ITCU", "PIMOF", "CMF-B", "TGA"]
 TIMEOUT_S = 300
@@ -51,7 +52,10 @@ Règles :
 
 Précisions :
 - "A fabrique B" : B est un produit matériel ou logiciel, jamais une société.
-- "A composee_de B" : la société A est formée par la société B.
+- "A fait_partie_de_organisation B" : la société A est membre du groupe B.
+  Exemple : "Aidco est constituée d'Iran Khodro et SAIPA"
+  → Iran Khodro fait_partie_de_organisation Aidco
+  → SAIPA fait_partie_de_organisation Aidco
 
 Une liste vide est une réponse correcte."""
 
