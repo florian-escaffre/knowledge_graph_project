@@ -103,3 +103,29 @@ An alternative of Cognee for building the Knowledge graph can be Neo4j : so Why 
 - 3 of 4 models with relations reverse `composee_de`: the source/target meaning of this edge should be made explicit in the schema/prompt.
 - Candidates: **gemma3:12b** (best quality, slower, does not fit in 4 GB VRAM) and **ministral-3:8b**. Small models (3b/4b) are not reliable enough. qwen3 is excluded.
 - Sample is small (6 articles, 1 run): to be confirmed by building a graph on the evaluation corpus and scoring the answers to `data/eval/eval_questions.json` (45 questions, 38 articles).
+
+### Second comparison, after the link fix (21 December)
+
+**Changes.** `composee_de` (group → member) was the only composition edge pointing from the whole to its parts, and most models reversed it. It is replaced by `fait_partie_de_organisation` (member → group), and the prompt now contains a worked example. qwen3 is dropped, Gemma 4 is added, llama3.1:8b is kept as the reference.
+
+Same 6 articles, 1 run each, 16k context, RTX 500 4 GB, 300 s limit per article. Means are over valid graphs only:
+
+| Model | Valid graphs | Mean time (s) | Nodes | Relations | Aidco links | Remarks |
+|---|---|---|---|---|---|---|
+| ministral-3:3b | 6/6 | 40 | 2.7 | 1.3 | correct | Now extracts relations, but few |
+| ministral-3:8b | 5/6 | 45 | 3.0 | 1.0 | correct | Clean, 1 timeout (TGA) |
+| gemma3:4b | 6/6 | 50 | 6.5 | 4.2 | wrong | Many wrong relations and duplicated entities |
+| gemma3:12b | 6/6 | 109 | 6.2 | 0.7 | correct | Slow, few relations |
+| gemma4:e4b | 6/6 | 179 | 8.2 | 1.8 | correct | Most useful relations, still some duplicates, slow |
+| gemma4:12b | 1/6 | 256 | 2.0 | 1.0 | no result | 5 timeouts on this GPU |
+| llama3.1:8b | 6/6 | 56 | 3.8 | 1.3 | wrong | "Aidco fabrique SAIPA" |
+
+**Limits.** Aidco is also the example given in the prompt, so it does not show that the fix generalises. Relations were judged by reading them. Part of the run was done on battery and during a download, so times are approximate.
+
+### First end-to-end test (`knowledge_graph/demo_small_graph.py`)
+
+Graph built with ministral-3:8b on 9 linked articles of the evaluation corpus (505 s), then 14 of the 45 evaluation questions asked with `GRAPH_COMPLETION`.
+
+- **Answers** (compared by hand with the expected ones): 12 correct, 1 incomplete (Q13), 1 with an invented detail (Q07: "50 % chacune").
+- **Graph errors:** duplicated entity (Logan / Tondar 90 / Logan (Tondar 90)), missing relation (Iran Khodro *fabrique* Logan), misleading relation (Renault Pars *fait_partie_de_organisation* Aidco, which only owns 49 %: the schema has no ownership edge).
+- **Limit:** the retrieved context also contains the article text. The 51 % / 49 % shares are not in the graph, yet Q02 is answered correctly. The test therefore shows that the pipeline works, not that the graph improves the answers. Next: compare with a search that does not use the graph.
