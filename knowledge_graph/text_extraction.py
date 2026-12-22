@@ -30,7 +30,10 @@ Règles :
 
 Précisions :
 - "A fabrique B" : B est un produit matériel ou logiciel, jamais une société.
-- "A composee_de B" : la société A est formée par la société B.
+- "A fait_partie_de_organisation B" : la société A est membre du groupe B.
+  Exemple : "Aidco est constituée d'Iran Khodro et SAIPA"
+  → Iran Khodro fait_partie_de_organisation Aidco
+  → SAIPA fait_partie_de_organisation Aidco
 
 Une liste vide est une réponse correcte."""
 

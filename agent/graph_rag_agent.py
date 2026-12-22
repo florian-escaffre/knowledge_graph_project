@@ -27,7 +27,7 @@ async def main():
     for q in QUESTIONS:
         result = await cognee.search(query_text=q,
                                      query_type=SearchType.GRAPH_COMPLETION,
-                                     datasets=["engipedia5_test"]
+                                     datasets=["engipedia2_test"]  # same name as DATASET in build_kg_from_schema.py
                                      )
         print(f"Q: {q}")
         print(f"A: {extract_answer(result)}\n")
