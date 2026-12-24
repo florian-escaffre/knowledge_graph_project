@@ -1,0 +1,6 @@
+sync_operations table already exists, skipping creation
+principal_configuration table already exists, skipping creation
+session_records table already exists, skipping creation
+session_model_usage table already exists, skipping creation
+Node types: Counter({'DocumentChunk': 2, 'TextDocument': 2})
+Nodes: 4 | Edges: 2

@@ -37,10 +37,9 @@ with st.sidebar:
         index=0,
     )
     search_type = getattr(SearchType, search_type_name)
-    top_k = st.slider("top_k", 1, 50, 15)
 
 # ── UI principale ─────────────────────────────────────────────────────
-st.title("Chat GraphRAG")
+st.title("Engipedia GraphRAG")
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
@@ -56,7 +55,7 @@ if prompt := st.chat_input("Pose ta question..."):
 
     with st.chat_message("assistant"):
         with st.spinner("Recherche dans le graphe..."):
-            answer = asyncio.run(query_cognee(prompt, search_type, top_k))
+            answer = asyncio.run(query_cognee(prompt, search_type, top_k=5))
         st.markdown(answer)
 
     st.session_state.messages.append({"role": "assistant", "content": answer})
