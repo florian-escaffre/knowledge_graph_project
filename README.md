@@ -32,6 +32,7 @@ The dataset is a collection of **Engipedia** articles (Renault's internal wiki),
 |   ├── demo_small_graph.py         
 |   └── compare_llms.py             # Compares Ollama LLMs on the extraction step (to complete)
 ├── agent/
+|   ├── app.py                      # Steamlit application : Interactive queries of the graph
 │   └── graph_rag_agent.py          # Asks questions to an existing graph (GraphRAG)
 ├── Reports/
 │   └── Draft_Report.md             # Draft of the report, with steps of work and reflexions
