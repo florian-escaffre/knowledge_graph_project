@@ -1,3 +1,4 @@
 cognee==1.6.5
 cognee[baml]
 pyvis
+streamlit
