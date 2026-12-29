@@ -31,7 +31,8 @@ The dataset is a collection of **Engipedia** articles (Renault's internal wiki),
 │   ├── test_extraction.py          # Shows what is extracted from the article (before making the graph)
 |   ├── demo_small_graph.py         
 |   ├── compare_llms.py             # Compares Ollama LLMs on the extraction step (to complete)
-|   └── eval_rag_vs_graphrag.py     # Plain RAG vs GraphRAG on the 45 evaluation questions (results in data/eval_run/)
+|   ├── eval_rag_vs_graphrag.py     # Plain RAG vs GraphRAG on the evaluation questions (results in data/eval_run/)
+|   └── make_graph_explorer.py      # Interactive HTML view of an evaluation graph (data/<run>/explorer.html)
 ├── agent/
 |   ├── app.py                      # Steamlit application : Interactive queries of the graph
 │   └── graph_rag_agent.py          # Asks questions to an existing graph (GraphRAG)
@@ -229,6 +230,8 @@ python knowledge_graph/eval_rag_vs_graphrag.py judge   # writes data/eval_run/su
 ```
 
 Set `EVAL_RUN=<folder>` to keep the results of each graph version apart (e.g. `EVAL_RUN=eval_run_v3`, results in `data/eval_run_v3/`). `python knowledge_graph/eval_rag_vs_graphrag.py dump` redoes the entity merging of an existing graph without calling the LLM.
+
+`EVAL_RUN=eval_run_v3 python knowledge_graph/make_graph_explorer.py` writes `data/eval_run_v3/explorer.html`, an offline page to show the graph (search, click an entity for its description and links, filter by type).
 
 ### Troubleshooting
 
