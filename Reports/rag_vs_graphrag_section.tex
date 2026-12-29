@@ -1,0 +1,163 @@
+% Section for the Overleaf report: does the knowledge graph improve the answers?
+% Numbers marked TODO are filled in from data/eval_run/summary.md once the run is finished.
+
+\section{Evaluation: traditional RAG vs GraphRAG}
+\label{sec:eval}
+
+\subsection{Question}
+
+The project brief states that traditional RAG ``has limited understanding of relationships across
+documents''. Our tutor confirmed that the project is a proof of concept: we must show, or at least
+illustrate, that the knowledge graph improves the answers for some kinds of questions. This section
+tests that claim on our evaluation set.
+
+\subsection{Evaluation set}
+
+We wrote 45 questions with their expected answers, taken only from the text of 38 Engipedia articles
+(\texttt{data/eval/eval\_questions.json}). The articles form four clusters of linked articles
+(Iranian partners, quality indicators, platforms, industrialisation milestones). Each question has a type:
+
+\begin{center}
+\begin{tabular}{lrl}
+\hline
+Type & $n$ & Meaning \\
+\hline
+multi\_saut   & 11 & combine 2 or more articles by following links \\
+fait\_simple  & 10 & one fact in one article \\
+liste         &  7 & list several elements \\
+comparaison   &  6 & differences between two entities \\
+definition    &  5 & meaning of an acronym or a term \\
+sans\_reponse &  3 & not in the corpus: the system must say so \\
+ambiguite     &  2 & the term has several meanings \\
+ordre         &  1 & order milestones \\
+\hline
+\end{tabular}
+\end{center}
+
+We expect the graph to help most on \emph{multi\_saut}, \emph{liste} and \emph{comparaison}
+questions, where the answer depends on relations between entities.
+
+\subsection{Graph}
+
+The graph is built with Cognee on the 38 articles, with the schema \texttt{schema\_fr.py} (version 2)
+and \texttt{ministral-3:8b}, one article at a time, on a laptop GPU (RTX 500, 4\,GB, 16k-token context).
+Building took 80 minutes with version 2 of the schema and 2\,h\,15 with version 3. Compared with the version shown on 22 December, schema version 2:
+
+\begin{itemize}
+  \item adds a \texttt{ApplicationNumerique} type for internal tools such as IRIS, as suggested by our tutor;
+  \item adds an ownership relation \texttt{detient\_participation\_dans}: Aidco owns 49\,\% of Renault Pars,
+        which was wrongly extracted as ``Renault Pars is part of Aidco'';
+  \item states in the prompt that indicators (PIMOF, GMF, \dots) are documents, not technologies;
+  \item replaces the Aidco example of the prompt by an invented one, because Aidco is also an evaluation article.
+\end{itemize}
+
+\paragraph{Schema version 3.} The first results (below) showed that the graph was too thin: names and
+relations only, no figures, and no way to say on which platform a vehicle is built. Version 3 adds
+(i) a short \texttt{description} on every entity, copied from the text with its figures and dates
+(e.g.\ \textit{Renault Pars: owned 51\,\% by Renault and 49\,\% by Aidco, created in 2004});
+(ii) a \texttt{Plateforme} type with \texttt{construit\_sur} (vehicle $\to$ platform) and
+\texttt{appartient\_a\_famille} (platform $\to$ family); (iii) a \texttt{Site} type with
+\texttt{fabrique\_sur\_site}. The v3 graph has 154 entities (133 with a description) and 60 relations.
+
+\paragraph{Entity resolution.} After extraction, names written as ``\textit{acronym (expansion)}'' are merged
+with the acronym and the expansion (e.g.\ \textit{FUB}, \textit{Front Underbody}, \textit{FUB (Front Underbody)}),
+and the article title is kept as the name. An acronym with two expansions is \emph{not} merged:
+EB means both \textit{Engine Bay} and \textit{Electrical Box}, PPC both \textit{Pilote Prestation Client}
+and \textit{Product Process Certification}. Merging them would destroy exactly what the ambiguity questions test.
+\textit{Logan} and \textit{Tondar 90} (the Logan's name in Iran) are also merged.
+The raw graph has 306 nodes and 379 edges (including Cognee's own chunk and document nodes);
+the cleaned knowledge graph has 164 entities and 112 relations.
+
+\subsection{Method}
+
+The same LLM (\texttt{ministral-3:8b}, temperature 0) answers every question in six modes.
+In the first four modes the prompt is the same; only the context changes:
+
+\begin{center}
+\begin{tabular}{ll}
+\hline
+Mode & Context given to the LLM \\
+\hline
+\texttt{llm\_only}     & none (what the model knows by itself) \\
+\texttt{rag}           & the 3 articles closest to the question (embeddings \texttt{bge-m3}) \\
+\texttt{graph}         & triplets of the graph only, no article text \\
+\texttt{graph\_rag}    & the 3 articles and the graph triplets \\
+\texttt{cognee\_rag}   & \texttt{cognee.search}, \texttt{RAG\_COMPLETION} \\
+\texttt{cognee\_graph} & \texttt{cognee.search}, \texttt{GRAPH\_COMPLETION} (as in our Streamlit app) \\
+\hline
+\end{tabular}
+\end{center}
+
+\paragraph{Graph retrieval.} The seed entities are those whose name appears in the question, plus the
+5 entities whose name embedding is closest to the question. The context contains every relation within
+2 hops of a seed (at most 60), written as \textit{entity [type] --relation--> entity [type]}.
+
+\paragraph{Why the \texttt{graph} mode.} In our first end-to-end test (22 December), Cognee's
+\texttt{GRAPH\_COMPLETION} passed the article text to the LLM together with the graph, so a correct
+answer did not show that the graph helped. The \texttt{graph} mode removes the text: what it answers
+comes from the graph alone.
+
+\paragraph{Scoring.} A second model (\texttt{gemma4:e4b}, so that the model does not grade itself)
+compares each answer with the expected one: \emph{correct} (1), \emph{partial} (0.5) or \emph{wrong} (0),
+and flags invented facts. A first reading of 10 grades agreed with the judge on 5 of them: it is too strict
+with short but complete answers and sometimes too lenient. Scores are therefore approximate
+(TODO: hand check by a French-speaking team member).
+
+\paragraph{Harder questions.} Since traditional RAG already found all source articles for most of the 45
+questions, we added 10 questions (Q46--Q55) whose answer is spread over 2 to 5 articles
+(type \emph{agregation} or \emph{multi\_saut}), 55 questions in total.
+
+\subsection{Results}
+
+\begin{center}
+\begin{tabular}{lrrrr}
+\hline
+Mode & Score v2 & Score v3 & Correct v3 & Invented facts v3 \\
+\hline
+\texttt{llm\_only} & 15\,\% & 12\,\% & 2/55 & 28 \\
+\texttt{rag} & 84\,\% & 82\,\% & 38/55 & 4 \\
+\texttt{graph} & 22\,\% & 41\,\% & 15/55 & 10 \\
+\texttt{graph\_rag} & 76\,\% & 82\,\% & 38/55 & 6 \\
+\texttt{cognee\_rag} & 87\,\% & 85\,\% & 41/55 & 8 \\
+\texttt{cognee\_graph} & 82\,\% & 90\,\% & 44/55 & 6 \\
+\hline
+\end{tabular}
+\end{center}
+Score: correct = 1, partial = 0.5, wrong = 0, mean over the 55 questions.
+
+\begin{itemize}
+  \item With schema v2, the graph did not help: graph only 22\,\%, and adding the graph to RAG lowered the score.
+  \item With schema v3, graph only reaches 41\,\%, and Cognee's \texttt{GRAPH\_COMPLETION} (90\,\%,
+        44 correct answers) is the best mode, ahead of \texttt{RAG\_COMPLETION} (85\,\%, 41 correct).
+  \item On the three questions whose answer is not in the corpus, every mode using the graph scores 100\,\%;
+        modes that read the articles invent an answer to Q45 (on which platform is Iran Khodro's Logan built:
+        ``B0'', ``CMF-A'', ``plateforme B''\dots).
+  \item On the 10 harder questions, graph only goes from 5\,\% (v2) to 35\,\% (v3); the other modes stay between 55 and 60\,\%.
+\end{itemize}
+
+\subsection{Discussion}
+
+The graph helps only once it holds enough of the articles' content: the schema decides what can be
+stored, and a relation type that is missing (vehicle $\to$ platform) cannot be answered from the graph.
+The clearest benefit is not accuracy but reliability: the graph-based modes say ``not available''
+instead of inventing. Remaining problems:
+\begin{itemize}
+  \item The graph stores relations but not their attributes: it knows that Aidco owns part of
+        Renault Pars, not that the share is 49\,\%. In \texttt{graph} mode the model therefore answers
+        ``information not available'' to Q07, while \texttt{rag} answers correctly.
+  \item Relation direction is still unreliable for new edges: 3 of the 6 \texttt{appartient\_a\_famille}
+        relations are reversed (e.g.\ \textit{CMF-CD appartient\_a\_famille 15-40}).
+  \item Schema v3 gives fewer relations than v2 (60 vs 112) because the LLM spends its output on descriptions.
+  \item Some relations are wrong (e.g.\ \textit{Plateforme AVTOVAZ fabrique Ligne de production B0}).
+\end{itemize}
+
+\subsection{Limits}
+
+\begin{itemize}
+  \item 45 questions and 38 short articles (median 235 characters for the whole dataset): on such a small
+        corpus, retrieving 3 articles often already gives the answer, which favours traditional RAG.
+  \item One run, one answering model, one grading model; the grader is itself an LLM. Between the v2 and v3
+        runs, modes that do not use our graph moved by about 2 points, so differences of a few points
+        (5 points = 3 questions) are not significant.
+  \item The questions were written by us from the articles, not by Renault users.
+\end{itemize}

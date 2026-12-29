@@ -30,7 +30,8 @@ The dataset is a collection of **Engipedia** articles (Renault's internal wiki),
 │   ├── build_kg_from_schema.py     # Test build following schema.py (few articles)
 │   ├── test_extraction.py          # Shows what is extracted from the article (before making the graph)
 |   ├── demo_small_graph.py         
-|   └── compare_llms.py             # Compares Ollama LLMs on the extraction step (to complete)
+|   ├── compare_llms.py             # Compares Ollama LLMs on the extraction step (to complete)
+|   └── eval_rag_vs_graphrag.py     # Plain RAG vs GraphRAG on the 45 evaluation questions (results in data/eval_run/)
 ├── agent/
 |   ├── app.py                      # Steamlit application : Interactive queries of the graph
 │   └── graph_rag_agent.py          # Asks questions to an existing graph (GraphRAG)
@@ -206,6 +207,28 @@ BAML_LLM_API_KEY="ollama"
 `LLM_API_KEY="ollama"` is a dummy value required by cognee: Ollama does not need a real key.
 
 > `EMBEDDING_DIMENSIONS` must match the embedding model (1024 for `bge-m3`). If you change the embedding model, rebuild the graph: vectors of different dimensions cannot be mixed.
+
+### Evaluation: plain RAG vs GraphRAG
+
+`knowledge_graph/eval_rag_vs_graphrag.py` checks whether the graph improves the answers. It builds a graph on the 38 articles of `data/eval/eval_questions.json` (in its own storage, `data/eval_run/`, so no other graph is erased), asks the 45 questions in 6 modes and has a second LLM grade each answer against the expected one.
+
+| Mode | Context given to the LLM |
+|---|---|
+| `llm_only` | none |
+| `rag` | the 3 closest articles (traditional RAG) |
+| `graph` | graph triplets only, no article text |
+| `graph_rag` | the 3 articles + the graph triplets |
+| `cognee_rag` / `cognee_graph` | `cognee.search` with `RAG_COMPLETION` / `GRAPH_COMPLETION`, as in `agent/app.py` |
+
+The first four modes use the same model and prompt, so only the context changes. The extraction needs a 16k context (set `OLLAMA_CONTEXT_LENGTH=16384`); `OLLAMA_URL` gives the Ollama address (default `http://localhost:11435`, use `http://localhost:11434` on Onyxia).
+
+```bash
+python knowledge_graph/eval_rag_vs_graphrag.py build   # ~40 min on a 4 GB laptop GPU
+python knowledge_graph/eval_rag_vs_graphrag.py ask
+python knowledge_graph/eval_rag_vs_graphrag.py judge   # writes data/eval_run/summary.md
+```
+
+Set `EVAL_RUN=<folder>` to keep the results of each graph version apart (e.g. `EVAL_RUN=eval_run_v3`, results in `data/eval_run_v3/`). `python knowledge_graph/eval_rag_vs_graphrag.py dump` redoes the entity merging of an existing graph without calling the LLM.
 
 ### Troubleshooting
 
