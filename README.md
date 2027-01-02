@@ -21,20 +21,30 @@ The dataset is a collection of **Engipedia** articles (Renault's internal wiki),
 ├── data/                       # Dataset (not versioned), to be added locally
 │   ├── engipedia_fr_store.json     # Original dataset
 │   ├── exploration/                # Results of the EDA
+    ├── eval/                       # Our set of questions to query the GraphRAG
+    ├── eval_run/                   # Results of the evaluations
 │   └── kg/                         # HTML visualizations of the graphs built from the dataset
+|
 ├── data_processing_scripts/    # Exploratory data analysis (explore_data_v2.py)
+|
 ├── knowledge_graph/            # Graph schema and scripts building a graph with cognee
-│   ├── schema.py                   # Pydantic graph model (node and relation types)
-│   ├── schema_fr.py                # French graph model (that one is used because the data is in french)
 │   ├── build_kg_cognee.py          # Cognee test build 
 │   ├── build_kg_from_schema.py     # Test build following schema.py (few articles)
+|   ├── compare_llms.py             # Compares Ollama LLMs on the extraction step (to complete)
+|   ├── demo_small_graph.py
+│   ├── eval_rag_vs_graph_rag.py    # build a graph, answer questions with RAG and graphRAG approach, and evaluates the results
+│   ├── make_graph_explorer.py      # Visualization of the Graph
+│   ├── schema.py                   # Pydantic graph model (node and relation types)
+│   ├── schema_fr.py                # French graph model (that one is used because the data is in french)
 │   ├── test_extraction.py          # Shows what is extracted from the article (before making the graph)
-|   ├── demo_small_graph.py         
-|   └── compare_llms.py             # Compares Ollama LLMs on the extraction step (to complete)
+|   
 ├── agent/
+    ├── app.py                      # Streamlit app : chatbot interface to query the graphRAG
 │   └── graph_rag_agent.py          # Asks questions to an existing graph (GraphRAG)
+|
 ├── Reports/
 │   └── Draft_Report.md             # Draft of the report, with steps of work and reflexions
+|
 ├── .env.example                # Configuration template
 ├── requirements.txt            # Python dependencies
 └── README.md
@@ -211,3 +221,26 @@ BAML_LLM_API_KEY="ollama"
 - `curl http://localhost:11434` fails: the server is not running, redo the "Start the Ollama server" step (check `~/work/ollama.log`).
 - First request times out: the model was not loaded yet, redo the warm-up.
 - `ollama ps` shows nothing: the models were unloaded after `keep_alive` expired, redo the warm-up.
+
+## Evaluation: Cognee RAG vs GraphRAG
+
+`knowledge_graph/eval_rag_vs_graph_rag.py` compares Cognee search modes on the questions in `data/eval/eval_questions.json`. It builds a graph from their corpus in `data/eval_run/`, asks each question, then has a second LLM grade the answers. All modes share the same graph, chunks, answer model and prompt.
+
+| Mode | Cognee search type |
+|---|---|
+| `cognee_rag` (default, baseline) | `RAG_COMPLETION`: text chunks only |
+| `cognee_graph` (default) | `GRAPH_COMPLETION`: GraphRAG |
+| `cognee_hybrid` | `HYBRID_COMPLETION` |
+| `cognee_cot` | `GRAPH_COMPLETION_COT` |
+| `cognee_extend` | `GRAPH_COMPLETION_CONTEXT_EXTENSION` |
+| `cognee_lucky` | `FEELING_LUCKY` |
+
+Ollama must run with a 16k context (`OLLAMA_CONTEXT_LENGTH=16384`). `OLLAMA_URL` defaults to `http://localhost:11435`.
+
+```bash
+python knowledge_graph/eval_rag_vs_graph_rag.py build   # erases and rebuilds this run's graph
+python knowledge_graph/eval_rag_vs_graph_rag.py ask     # add --modes <names> for other modes
+python knowledge_graph/eval_rag_vs_graph_rag.py judge   # writes answers_cognee.json and summary_cognee.md
+```
+
+Set `EVAL_RUN=<folder>` to keep graph versions apart. `dump` re-exports `graph.json` from an existing graph without calling the LLM, and `make_graph_explorer.py` turns it into an offline `explorer.html`.
